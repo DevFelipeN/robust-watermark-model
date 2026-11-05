@@ -2,6 +2,7 @@ Dataset
 results/
 output_grade/
 output_fragil/
+image/
 *.pth
 *.log
 
@@ -10,7 +11,7 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 # checkpoint do modelo atual (exceção à regra *.pth)
-!output/checkpoints/v3_final.pth
-# logs do TensorBoard
+!output/checkpoints/v3_extrator_pesos_final.pth
 output/logs/
+# logs do TensorBoard
 my_README.md

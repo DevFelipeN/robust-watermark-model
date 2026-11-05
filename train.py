@@ -133,6 +133,8 @@ def main():
     parser.add_argument("--lr_schedule", choices=["plateau", "cosine"], default="plateau", help="plateau = reduz o LR pela metade se a loss da marca parar de cair por 6 épocas (padrão, só com o alpha no mínimo); cosine = o LR desce em cosseno, a cada passo, de --lr até --lr_min ao longo de todo o treino (para a fase final/fine-tuning).")
     parser.add_argument("--lr_min", type=float, default=1e-6, help="LR final com --lr_schedule cosine.")
     parser.add_argument("--subband_weights", default=None, help="Pesos LL,LH,HL,HH (ex.: 0.3,0.35,0.35,0.001; normalizados pelo softmax dos logs). Padrão: os do watermark_embedding.py ou, com --resume, os do checkpoint.")
+    parser.add_argument("--extrator_pesos", action="store_true", help="O extrator multiplica cada sub-banda de entrada por --extrator_alpha × peso da sub-banda (os mesmos pesos do inseridor), fixo durante todo o treino.")
+    parser.add_argument("--extrator_alpha", type=float, default=5.0, help="Alpha fixo da escala de entrada do extrator (só com --extrator_pesos).")
     parser.add_argument("--learnable_subbands", action="store_true", help="Deixa a rede aprender os pesos das sub-bandas (partindo de --subband_weights).")
     parser.add_argument("--subband_lr", type=float, default=1e-3, help="LR dos pesos das sub-bandas com --learnable_subbands (com o LR da rede eles quase não se movem).")
     
@@ -318,6 +320,14 @@ def main():
     w = embedding_model.get_subband_weights().detach().view(4).tolist()
     print("Pesos das sub-bandas (LL, LH, HL, HH): " + ", ".join(f"{v:.4f}" for v in w)
           + (" (aprendíveis)" if args.learnable_subbands else " (fixos)"))
+
+    if args.extrator_pesos:
+        # mesma ponderação do inseridor (alpha × peso × sub-banda), com alpha fixo
+        n_in = extraction_model.enc1.block[0].in_channels
+        extraction_model.definir_escala_entrada([args.extrator_alpha * v for v in w[:n_in]])
+    if extraction_model.escala_entrada is not None:
+        print("Escala da entrada do extrator (LL, LH, HL): "
+              + ", ".join(f"{v:.4f}" for v in extraction_model.escala_entrada.view(-1).tolist()))
 
     embedding_model.alpha = current_alpha
 
